@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KURDO — Badini (Northern Kurdish) Translator</title>
+  <style>
+    /* ============================================================
+       KURDO — dark slate-900 dashboard, hand-written CSS only.
+       No Tailwind, no CDN, no external stylesheet.
+       ============================================================ */
+    :root {
+      --bg: #0f172a;          /* slate-900 */
+      --bg-2: #1e293b;        /* slate-800 */
+      --bg-3: #334155;        /* slate-700 */
+      --line: #475569;        /* slate-600 */
+      --text: #e2e8f0;        /* slate-200 */
+      --muted: #94a3b8;       /* slate-400 */
+      --accent: #38bdf8;      /* sky-400 */
+      --accent-2: #22d3ee;    /* cyan-400 */
+      --green: #34d399;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(1200px 600px at 80% -10%, #13233f 0%, var(--bg) 55%) fixed;
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 18px 64px; }
+
+    header.app-header {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      padding-bottom: 14px; margin-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .logo {
+      width: 46px; height: 46px; border-radius: 12px; flex: 0 0 auto;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; color: #06283d; font-weight: 800; font-size: 20px;
+      box-shadow: var(--shadow);
+    }
+    .title-block h1 {
+      margin: 0; font-size: 26px; letter-spacing: 2px; font-weight: 800;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .title-block p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+    .grow { flex: 1 1 auto; }
+
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: var(--bg-2); color: var(--text); border: 1px solid var(--line);
+      padding: 9px 16px; border-radius: 999px; cursor: pointer; font-size: 14px;
+      transition: background .15s, border-color .15s, color .15s;
+    }
+    .tab-btn:hover { border-color: var(--accent); }
+    .tab-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #06283d; font-weight: 700; border-color: transparent; }
+
+    .notice {
+      font-size: 12.5px; color: var(--muted); background: var(--bg-2);
+      border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px; margin: 12px 0 18px;
+    }
+    .notice b { color: var(--text); }
+
+    .card {
+      background: var(--bg-2); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+    }
+
+    /* Language bar */
+    .lang-bar {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: end;
+      margin-bottom: 16px;
+    }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 6px 2px; text-transform: uppercase; letter-spacing: .5px; }
+    select, input[type="text"], textarea {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; font-size: 15px;
+      outline: none; transition: border-color .15s, box-shadow .15s;
+    }
+    select:focus, input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,.18);
+    }
+    .flip-btn {
+      width: 48px; height: 46px; border-radius: 12px; cursor: pointer;
+      border: 1px solid var(--line); background: var(--bg-3); color: var(--accent);
+      font-size: 20px; display: grid; place-items: center; transition: transform .25s, background .15s;
+    }
+    .flip-btn:hover { background: var(--bg); transform: rotate(180deg); }
+
+    /* Panes */
+    .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .pane { display: flex; flex-direction: column; }
+    .pane-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; min-height: 26px; }
+    .pane-head .pane-title { font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .4px; }
+    .pane-actions { display: flex; align-items: center; gap: 8px; }
+    textarea {
+      min-height: 220px; resize: vertical; font-size: 16px; line-height: 1.6;
+    }
+    textarea[readonly] { background: #0b1322; }
+    .char-count { font-size: 11.5px; color: var(--muted); }
+
+    .mini-btn {
+      background: var(--bg-3); border: 1px solid var(--line); color: var(--text);
+      border-radius: 8px; padding: 5px 10px; font-size: 12.5px; cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .mini-btn:hover { border-color: var(--accent); }
+    .mini-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* Loading indicator */
+    .loading {
+      display: none; align-items: center; gap: 8px; color: var(--accent-2); font-size: 12.5px;
+    }
+    .loading.show { display: inline-flex; }
+    .spinner {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid rgba(34,211,238,.3); border-top-color: var(--accent-2);
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Error banner */
+    .error-banner {
+      display: none; margin-top: 14px; padding: 11px 14px; border-radius: 10px;
+      background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.5);
+      color: #fecaca; font-size: 13.5px;
+    }
+    .error-banner.show { display: block; }
+
+    .storage-notice {
+      display: none; margin-top: 12px; padding: 9px 13px; border-radius: 10px;
+      background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.45);
+      color: #fde68a; font-size: 12.5px;
+    }
+    .storage-notice.show { display: block; }
+
+    .copied-flash { color: var(--green); font-size: 12px; margin-left: 4px; opacity: 0; transition: opacity .2s; }
+    .copied-flash.show { opacity: 1; }
+
+    /* Dictionary panel */
+    #view-dictionary { display: none; }
+    .dict-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .dict-form-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+    .dict-error { color: var(--red); font-size: 12.5px; margin-top: 8px; min-height: 16px; }
+    .add-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #06283d;
+      border: none; border-radius: 10px; padding: 11px 18px; font-weight: 700; cursor: pointer; font-size: 14px;
+      height: 44px; white-space: nowrap;
+    }
+    .add-btn.secondary { background: var(--bg-3); color: var(--text); border: 1px solid var(--line); }
+    .search-input { margin-bottom: 10px; }
+    .dict-count { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+    .dict-list { display: flex; flex-direction: column; gap: 8px; max-height: 460px; overflow: auto; padding-right: 4px; }
+    .dict-item {
+      display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: center;
+      background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    }
+    .dict-item .col-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; display: block; }
+    .dict-item .col-val { font-size: 14.5px; word-break: break-word; }
+    .dict-item .tag { font-size: 10px; color: var(--accent-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+    .dict-item-actions { display: flex; gap: 6px; }
+    .empty-hint { color: var(--muted); font-size: 13px; text-align: center; padding: 24px; }
+    .field-invalid { border-color: var(--red) !important; box-shadow: 0 0 0 3px rgba(248,113,113,.18) !important; }
+
+    .section-title { font-size: 15px; font-weight: 700; margin: 0 0 12px; color: var(--text); }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    /* Responsive */
+    @media (max-width: 760px) {
+      .lang-bar { grid-template-columns: 1fr; gap: 10px; }
+      .flip-btn { width: 100%; height: 42px; transform: none; }
+      .flip-btn:hover { transform: none; }
+      .panes { grid-template-columns: 1fr; }
+      .dict-form-row { grid-template-columns: 1fr; }
+      .dict-item { grid-template-columns: 1fr 1fr; }
+      .dict-item-actions { grid-column: 1 / -1; justify-content: flex-end; }
+      .title-block h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="app-header">
+      <div class="logo">K</div>
+      <div class="title-block">
+        <h1>KURDO</h1>
+        <p>Badini (Northern Kurdish) ↔ 20 world languages · hybrid offline/online translator</p>
+      </div>
+      <div class="grow"></div>
+      <nav class="tabs">
+        <button id="tab-translator" class="tab-btn active" type="button">Translator</button>
+        <button id="tab-dictionary" class="tab-btn" type="button">Dictionary</button>
+      </nav>
+    </header>
+
+    <div class="notice">
+      <b>Hybrid engine:</b> Badini ↔ Kurmanji and previously cached results work fully offline.
+      Translation to/from the 20 world languages requires an internet connection and sends only the
+      text you choose to translate to a free, keyless service.
+    </div>
+
+    <!-- ===================== TRANSLATOR VIEW ===================== -->
+    <section id="view-translator">
+      <div class="card">
+        <div class="lang-bar">
+          <div class="field">
+            <label for="sourceLang">From</label>
+            <select id="sourceLang" aria-label="Source language"></select>
+          </div>
+          <div class="field" style="display:flex; align-items:flex-end; justify-content:center;">
+            <button id="flipBtn" class="flip-btn" type="button" title="Swap languages" aria-label="Swap languages">⇄</button>
+          </div>
+          <div class="field">
+            <label for="targetLang">To</label>
+            <select id="targetLang" aria-label="Target language"></select>
+          </div>
+        </div>
+
+        <div class="panes">
+          <div class="pane">
+            <div class="pane-head">
+              <span class="pane-title">Input</span>
+              <div class="pane-actions">
+                <span id="charCount" class="char-count">0 chars</span>
+                <button id="clearBtn" class="mini-btn" type="button">Clear</button>
+              </div>
+            </div>
+            <textarea id="inputText" placeholder="Type text to translate..."></textarea>
+          </div>
+
+          <div class="pane">
+            <div class="pane-head">
+              <span class="pane-title">Output</span>
+              <div class="pane-actions">
+                <span id="loading" class="loading"><span class="spinner"></span> translating…</span>
+                <span id="copiedFlash" class="copied-flash">copied!</span>
+                <button id="copyBtn" class="mini-btn" type="button">Copy</button>
+              </div>
+            </div>
+            <textarea id="outputText" readonly placeholder="Translation appears here..."></textarea>
+          </div>
+        </div>
+
+        <div id="errorBanner" class="error-banner" role="alert"></div>
+        <div id="storageNotice" class="storage-notice"></div>
+      </div>
+    </section>
+
+    <!-- ===================== DICTIONARY VIEW ===================== -->
+    <section id="view-dictionary">
+      <div class="card dict-grid">
+        <div>
+          <h2 class="section-title" id="dictFormTitle">Add a Badini ↔ Kurmanji entry</h2>
+          <div class="dict-form-row">
+            <div class="field">
+              <label for="dictBadini">Badini</label>
+              <input id="dictBadini" type="text" placeholder="e.g. nuka" />
+            </div>
+            <div class="field">
+              <label for="dictKurmanji">Kurmanji</label>
+              <input id="dictKurmanji" type="text" placeholder="e.g. niha" />
+            </div>
+            <div class="field">
+              <label for="dictEnglish">English (optional)</label>
+              <input id="dictEnglish" type="text" placeholder="e.g. now" />
+            </div>
+            <div class="field" style="display:flex; gap:8px;">
+              <button id="dictSaveBtn" class="add-btn" type="button">Add</button>
+              <button id="dictCancelBtn" class="add-btn secondary" type="button" style="display:none;">Cancel</button>
+            </div>
+          </div>
+          <div id="dictError" class="dict-error"></div>
+          <p class="hint">Both Badini and Kurmanji are required. Your entries override the built-in seed dictionary and improve every translation.</p>
+        </div>
+
+        <div>
+          <h2 class="section-title">Your dictionary</h2>
+          <input id="dictSearch" type="text" class="search-input" placeholder="Search Badini, Kurmanji, or English..." />
+          <div id="dictCount" class="dict-count"></div>
+          <div id="dictList" class="dict-list"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+  "use strict";
+  /* ============================================================================
+     KURDO — Bidini (Northern Kurdish / Badini) Translator
+     Single self-contained file. Pure vanilla JS. No framework, no build, no CDN,
+     no npm, no API key. The ONLY network call site is translateViaApi().
+
+     HYBRID ARCHITECTURE
+       - Offline core: hardcoded Badini <-> Kurmanji (kmr) bridge dictionary
+         (500+ entries) + the Badini phonological rule (w -> v). No network.
+       - Online engine: free, keyless translation API (MyMemory default,
+         LibreTranslate swappable) for Kurmanji <-> the 20 world languages.
+       - Pipeline always routes Kurdish content through Kurmanji (kmr).
+     ========================================================================== */
+
+  /* ---------------------------------------------------------------------------
+     MODULE: Data models & configuration constants
+     ------------------------------------------------------------------------- */
+
+  // The 22 selectable languages. `apiCode` is what is sent to the API;
+  // "badini" has apiCode "kmr" because it is bridged through Kurmanji offline.
+  const LANGUAGES = [
+    { code: "en",     label: "English",                    apiCode: "en",  dir: "ltr", offlineBridge: false },
+    { code: "ar",     label: "Arabic",                     apiCode: "ar",  dir: "rtl", offlineBridge: false },
+    { code: "tr",     label: "Turkish",                    apiCode: "tr",  dir: "ltr", offlineBridge: false },
+    { code: "fa",     label: "Persian (Farsi)",            apiCode: "fa",  dir: "rtl", offlineBridge: false },
+    { code: "ckb",    label: "Central Kurdish (Sorani)",   apiCode: "ckb", dir: "rtl", offlineBridge: false },
+    { code: "de",     label: "German",                     apiCode: "de",  dir: "ltr", offlineBridge: false },
+    { code: "fr",     label: "French",                     apiCode: "fr",  dir: "ltr", offlineBridge: false },
+    { code: "es",     label: "Spanish",                    apiCode: "es",  dir: "ltr", offlineBridge: false },
+    { code: "it",     label: "Italian",                    apiCode: "it",  dir: "ltr", offlineBridge: false },
+    { code: "ru",     label: "Russian",                    apiCode: "ru",  dir: "ltr", offlineBridge: false },
+    { code: "nl",     label: "Dutch",                      apiCode: "nl",  dir: "ltr", offlineBridge: false },
+    { code: "sv",     label: "Swedish",                    apiCode: "sv",  dir: "ltr", offlineBridge: false },
+    { code: "el",     label: "Greek",                      apiCode: "el",  dir: "ltr", offlineBridge: false },
+    { code: "he",     label: "Hebrew",                     apiCode: "he",  dir: "rtl", offlineBridge: false },
+    { code: "hi",     label: "Hindi",                      apiCode: "hi",  dir: "ltr", offlineBridge: false },
+    { code: "ur",     label: "Urdu",                       apiCode: "ur",  dir: "rtl", offlineBridge: false },
+    { code: "zh",     label: "Chinese (Simplified)",       apiCode: "zh",  dir: "ltr", offlineBridge: false },
+    { code: "ja",     label: "Japanese",                   apiCode: "ja",  dir: "ltr", offlineBridge: false },
+    { code: "ko",     label: "Korean",                     apiCode: "ko",  dir: "ltr", offlineBridge: false },
+    { code: "pt",     label: "Portuguese",                 apiCode: "pt",  dir: "ltr", offlineBridge: false },
+    { code: "badini", label: "Badini (Northern Kurdish)",  apiCode: "kmr", dir: "rtl", offlineBridge: true  },
+    { code: "kmr",    label: "Kurmanji (Northern Kurdish)",apiCode: "kmr", dir: "ltr", offlineBridge: false }
+  ];
+
+  /*
+   * DictionaryEntry shape (Badini <-> Kurmanji bridge):
+   *   { id: string, badini: string, kurmanji: string,
+   *     english: string (optional gloss for search/UX only),
+   *     type: "word" | "phrase", source: "seed" | "user" }
+   */
+
+  // THE single place to configure the translation provider/endpoint.
+  // Swap `provider` (and the matching block) to change services without
+  // touching pipeline logic. No API key required for the default provider.
+  const API_CONFIG = {
+    provider: "mymemory", // "mymemory" | "libretranslate"
+
+    mymemory: {
+      // Keyless, CORS-friendly, GET-based.
+      buildUrl: (text, src, tgt) =>
+        "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) +
+        "&langpair=" + encodeURIComponent(src) + "|" + encodeURIComponent(tgt),
+      method: "GET",
+      parse: (json) => (json && json.responseData ? json.responseData.translatedText : ""),
+      // MyMemory anonymous usage is limited per IP per day; the response carries
+      // a quota message on exhaustion -> treat as RATE_LIMIT.
+      detectRateLimit: (json) =>
+        !!json && typeof json.responseStatus !== "undefined" &&
+        String(json.responseDetails || "").toUpperCase().indexOf("QUOTA") !== -1
+    },
+
+    libretranslate: {
+      // Swappable alternative. Self-hostable; public instances may throttle.
+      endpoint: "https://libretranslate.com/translate",
+      method: "POST",
+      buildBody: (text, src, tgt) =>
+        JSON.stringify({ q: text, source: src, target: tgt, format: "text" }),
+      headers: { "Content-Type": "application/json" },
+      parse: (json) => (json && typeof json.translatedText === "string" ? json.translatedText : "")
+    },
+
+    timeoutMs: 8000 // network timeout enforced via AbortController
+  };
+
+  // Badini phonological rules. Applied ONLY when producing Badini output and
+  // ONLY to tokens that have no dictionary match. Structured as an array so
+  // more rules can be added later.
+  const RULES = [
+    {
+      id: "w-to-v",
+      description: "Badini shifts 'w' sounds to 'v' (e.g. 'aw' -> 'av')",
+      appliesToTarget: "badini",
+      pattern: /w/gi,
+      replacement: (m) => (m === "W" ? "V" : "v")
+    }
+  ];
+
+  // localStorage keys
+  const USER_DICT_KEY = "bidini_user_dict";
+  const CACHE_KEY = "bidini_translation_cache";
+
+  // Debounce window for real-time translation (400-600ms).
+  const DEBOUNCE_MS = 500;
+
+
+  /* ---------------------------------------------------------------------------
+     MODULE: Seed dictionary (Badini <-> Kurmanji bridge, 500+ entries)
+     Compact rows of [badini, kurmanji, english]. `type` is derived (a row whose
+     Badini form contains a space becomes a "phrase"). Accurate Latin-script
+     Kurdish; best-effort and fully user-correctable via the dictionary panel.
+     ------------------------------------------------------------------------- */
+  const SEED_RAW = [
+    /* ---- Pronouns & determiners ---- */
+    ["ez","ez","I"], ["tu","tu","you (singular)"], ["ew","ew","he / she / it"],
+    ["em","em","we"], ["hûn","hûn","you (plural)"], ["min","min","me / my"],
+    ["te","te","your (singular)"], ["wî","wî","his"], ["wê","wê","her"],
+    ["me","me","our / us"], ["we","we","your (plural)"], ["wan","wan","their / them"],
+    ["ev","ev","this"], ["ed","ew","that"], ["evan","evan","these"],
+    ["xwe","xwe","self / oneself"], ["hev","hev","each other"],
+    ["yê","yê","the one (masc.)"], ["ya","ya","the one (fem.)"], ["yên","yên","the ones"],
+    ["kesek","kesek","someone"], ["tiştek","tiştek","something"], ["hemî","hemû","everyone / all"],
+    ["tu kes","tu kes","no one"], ["her kes","her kes","everybody"],
+
+    /* ---- Question words ---- */
+    ["kî","kî","who"], ["çi","çi","what"], ["ku","ku","where"], ["li ku","li ku","where (at)"],
+    ["kengî","kengî","when"], ["chuma","çima","why"], ["chawa","çawa","how"],
+    ["çend","çend","how many"], ["çiqas","çiqas","how much"], ["kîjan","kîjan","which"],
+    ["ya kê","ya kê","whose"], ["bo çi","ji bo çi","what for"],
+
+    /* ---- Numbers ---- */
+    ["sifir","sifir","zero"], ["yek","yek","one"], ["du","du","two"], ["sê","sê","three"],
+    ["çar","çar","four"], ["pênc","pênc","five"], ["şeş","şeş","six"], ["heft","heft","seven"],
+    ["heşt","heşt","eight"], ["neh","neh","nine"], ["deh","deh","ten"],
+    ["yazdeh","yazdeh","eleven"], ["diwazdeh","diwazdeh","twelve"], ["sêzdeh","sêzdeh","thirteen"],
+    ["çardeh","çardeh","fourteen"], ["pazdeh","pazdeh","fifteen"], ["şazdeh","şazdeh","sixteen"],
+    ["hivdeh","hivdeh","seventeen"], ["hîjdeh","hîjdeh","eighteen"], ["nozdeh","nozdeh","nineteen"],
+    ["bîst","bîst","twenty"], ["sî","sî","thirty"], ["çil","çil","forty"], ["pêncî","pêncî","fifty"],
+    ["şêst","şêst","sixty"], ["heftê","heftê","seventy"], ["heştê","heştê","eighty"],
+    ["nod","not","ninety"], ["sed","sed","hundred"], ["hezar","hezar","thousand"],
+    ["milyon","milyon","million"], ["milyar","milyar","billion"],
+    ["yekem","yekem","first"], ["duyem","duyem","second"], ["sêyem","sêyem","third"],
+    ["nîv","nîv","half"], ["çaryek","çaryek","quarter"], ["cot","cot","pair / even"], ["tek","tek","single / odd"],
+
+    /* ---- Time & calendar ---- */
+    ["nuka","niha","now"], ["îro","îro","today"], ["sibê","sibê","tomorrow / morning"],
+    ["duh","duh","yesterday"], ["do","duh","yesterday (var.)"], ["par","par","last year"],
+    ["îsal","îsal","this year"], ["roj","roj","day / sun"], ["şev","şev","night"],
+    ["hefte","hefte","week"], ["meh","meh","month"], ["sal","sal","year"],
+    ["saet","saet","hour / clock"], ["demjimêr","demjimêr","hour (clock)"],
+    ["deqîqe","deqîqe","minute"], ["çirke","çirke","second"], ["dem","dem","time"],
+    ["wext","wext","time / moment"], ["êvar","êvar","evening"], ["nîvro","nîvro","noon"],
+    ["spêde","spêde","dawn"], ["nîvê şevê","nîvê şevê","midnight"], ["beyanî","beyanî","morning"],
+    ["duşem","duşem","Monday"], ["sêşem","sêşem","Tuesday"], ["çarşem","çarşem","Wednesday"],
+    ["pêncşem","pêncşem","Thursday"], ["în","în","Friday"], ["şemî","şemî","Saturday"],
+    ["yekşem","yekşem","Sunday"], ["mehek","mehek","a month"], ["demek","demek","a while"],
+    ["herdem","herdem","always"], ["hertim","hertim","always"], ["qet","qet","never"],
+    ["carcaran","carcaran","sometimes"], ["zû","zû","early / soon"], ["dereng","dereng","late"],
+    ["hingê","hingê","then"], ["paşê","paşê","afterwards"], ["berê","berê","before / earlier"],
+    ["niha jî","niha jî","still / even now"], ["roja din","roja din","the other day"],
+    ["betlane","betlane","holiday / vacation"], ["dîrok","dîrok","date / history"],
+
+    /* ---- Family & people ---- */
+    ["dayê","dayik","mother"], ["dê","dayik","mother (var.)"], ["bab","bav","father"],
+    ["bira","bira","brother"], ["xweh","xwişk","sister"], ["xoşk","xwişk","sister (var.)"],
+    ["kur","kur","son / boy"], ["law","law","son / young man"], ["dot","keç","daughter"],
+    ["keç","keç","girl / daughter"], ["zaro","zarok","child"], ["zarok","zarok","child"],
+    ["jin","jin","woman / wife"], ["mêr","mêr","man / husband"], ["pîr","pîr","old (person)"],
+    ["bapîr","bapîr","grandfather"], ["kalik","kalik","grandfather"], ["dapîr","dapîr","grandmother"],
+    ["pîrik","pîrik","grandmother"], ["ap","ap","uncle (paternal)"], ["mam","mam","uncle (paternal)"],
+    ["xal","xal","uncle (maternal)"], ["met","met","aunt (paternal)"], ["xaltî","xaltî","aunt (maternal)"],
+    ["malbat","malbat","family"], ["kur û keç","kur û keç","children"], ["pitik","pitik","baby"],
+    ["dost","dost","friend"], ["heval","heval","friend / companion"], ["cîran","cîran","neighbour"],
+    ["mêvan","mêvan","guest"], ["mirov","mirov","person / human"], ["gel","gel","people / nation"],
+    ["zilam","zilam","man"], ["xanim","xanim","lady / madam"], ["kurê","kurê","son of"],
+    ["nas","nas","acquaintance"], ["bûk","bûk","bride"], ["zava","zava","groom"], ["dergistî","dergistî","fiancé(e)"],
+
+    /* ---- Body parts ---- */
+    ["ser","ser","head / on"], ["çav","çav","eye"], ["guh","guh","ear"], ["poz","poz","nose"],
+    ["difin","difin","nose"], ["dev","dev","mouth"], ["diran","diran","tooth"], ["ziman","ziman","tongue / language"],
+    ["dest","dest","hand"], ["pê","pê","foot"], ["ling","ling","leg"], ["tilî","tilî","finger"],
+    ["por","por","hair"], ["mû","mû","hair (single)"], ["rû","rû","face"], ["dil","dil","heart"],
+    ["xwîn","xwîn","blood"], ["hestî","hestî","bone"], ["mil","mil","arm / shoulder"], ["zend","zend","forearm"],
+    ["pişt","pişt","back"], ["zik","zik","stomach / belly"], ["stû","stû","neck"], ["gerden","gerden","neck"],
+    ["çerm","çerm","skin"], ["mejî","mejî","brain"], ["beden","beden","body"], ["leş","leş","body"],
+    ["enî","enî","forehead"], ["rû çik","rûçik","cheek"], ["lêv","lêv","lip"], ["pişk","pişik","lung"],
+    ["kezeb","kezeb","liver"], ["gurçik","gurçik","kidney"], ["çong","çok","knee"], ["nînik","neynûk","nail"],
+    ["birû","birû","eyebrow"], ["bijang","bijang","eyelash"], ["rî","rih","beard"],
+
+    /* ---- Food & drink ---- */
+    ["av","av","water"], ["nan","nan","bread"], ["goşt","goşt","meat"], ["birinc","birinc","rice"],
+    ["şîr","şîr","milk"], ["penîr","penîr","cheese"], ["hêk","hêk","egg"], ["hêlke","hêk","egg (var.)"],
+    ["çay","çay","tea"], ["qehwe","qehwe","coffee"], ["xwê","xwê","salt"], ["şekir","şekir","sugar"],
+    ["rûn","rûn","oil / butter"], ["nivişk","nivişk","butter"], ["şorbe","şorbe","soup"],
+    ["sêv","sêv","apple"], ["tirî","tirî","grape"], ["hêjîr","hêjîr","fig"], ["hinar","hinar","pomegranate"],
+    ["zebeş","zebeş","watermelon"], ["pîvaz","pîvaz","onion"], ["sîr","sîr","garlic"], ["kartol","kartol","potato"],
+    ["firingî","firingî","tomato"], ["masî","masî","fish"], ["mirîşk","mirîşk","chicken"], ["hingiv","hingiv","honey"],
+    ["mast","mast","yogurt"], ["dew","dew","ayran (yogurt drink)"], ["fêkî","fêkî","fruit"], ["sewze","sebze","vegetable"],
+    ["xwarin","xwarin","food / to eat"], ["taştê","taştê","breakfast"], ["şîv","şîv","dinner"],
+    ["firavîn","firavîn","lunch"], ["ardê","ard","flour"], ["genim","genim","wheat"], ["ceh","ceh","barley"],
+    ["sêvek","sêvek","an apple"], ["şîrîn","şîrîn","sweet"], ["xurme","xurme","date (fruit)"],
+    ["gûz","gûz","walnut"], ["bîvik","behîv","almond"], ["fistiq","fistiq","pistachio"], ["lîmon","lîmon","lemon"],
+    ["porteqal","pirteqal","orange (fruit)"], ["mûz","mûz","banana"], ["xiyar","xiyar","cucumber"],
+    ["îsot","îsot","pepper"], ["nîsk","nîsk","lentil"], ["nok","nok","chickpea"], ["fasûlî","fasûlî","beans"],
+    ["birca","birca","stew / pilaf"], ["dolme","dolme","stuffed vegetables"], ["nanê germ","nanê germ","warm bread"],
+    ["av û nan","av û nan","food and water"], ["meywe","mêwe","fruit"], ["qayse","qeysî","apricot"],
+    ["gilyas","gêlas","cherry"], ["tût","tû","mulberry"], ["bacanê reş","bacanê reş","aubergine"],
+
+    /* ---- Colours ---- */
+    ["reng","reng","colour"], ["sor","sor","red"], ["şîn","şîn","blue"], ["kesk","kesk","green"],
+    ["zer","zer","yellow"], ["spî","spî","white"], ["reş","reş","black"], ["qehweyî","qehweyî","brown"],
+    ["gewr","gewr","grey"], ["pirteqalî","pirteqalî","orange (colour)"], ["pembe","pembe","pink"],
+    ["mor","mor","purple"], ["zîv","zîv","silver"], ["zêrîn","zêrîn","golden"],
+
+    /* ---- Nature & environment ---- */
+    ["tav","tav","sunlight"], ["hîv","heyv","moon"], ["heyv","heyv","moon"], ["stêr","stêr","star"],
+    ["stêrk","stêrk","star"], ["ezman","ezman","sky"], ["esman","ezman","sky (var.)"], ["erd","erd","earth / ground"],
+    ["ax","ax","soil"], ["derya","derya","sea"], ["çiya","çiya","mountain"], ["gir","gir","hill"],
+    ["çem","çem","river"], ["robar","robar","river"], ["dar","dar","tree / wood"], ["gul","gul","flower / rose"],
+    ["giya","giya","grass"], ["kevir","kevir","stone"], ["ber","ber","stone / fruit"], ["agir","agir","fire"],
+    ["ba","ba","wind"], ["baran","baran","rain"], ["berf","berf","snow"], ["ewr","ewr","cloud"],
+    ["birûsk","birûsk","lightning"], ["qûm","qûm","sand"], ["daristan","daristan","forest"], ["mêşe","mêşe","forest / oak"],
+    ["gol","gol","lake"], ["dinya","dinya","world"], ["cîhan","cîhan","world"], ["xweza","xweza","nature"],
+    ["hewa","hewa","weather / air"], ["belg","belg","leaf"], ["pel","pel","leaf"], ["kok","kok","root"],
+    ["çirav","çirav","pond"], ["kanî","kanî","spring / fountain"], ["bira ax","ax","dust"], ["deşt","deşt","plain"],
+    ["newal","newal","valley"], ["zinar","zinar","cliff / rock"], ["pel av","pêl","wave"], ["tîrêj","tîrêj","ray / beam"],
+    ["hîvron","hîvron","moonlight"], ["sayî","sayî","clear (sky)"], ["mij","mij","fog"], ["teyrok","teyrok","hail"],
+
+    /* ---- Animals ---- */
+    ["se","se","dog"], ["kûçik","kûçik","dog"], ["pisîk","pisîk","cat"], ["kitik","kitik","cat"],
+    ["hesp","hesp","horse"], ["ker","ker","donkey"], ["çêlek","çêlek","cow"], ["mange","mange","cow"],
+    ["pez","pez","sheep / flock"], ["mî","mî","ewe"], ["bizin","bizin","goat"], ["çûk","çûk","bird"],
+    ["balinde","balinde","bird"], ["dîk","dîk","rooster"], ["mar","mar","snake"], ["şêr","şêr","lion"],
+    ["gur","gur","wolf"], ["rovî","rovî","fox"], ["hirç","hirç","bear"], ["mişk","mişk","mouse"],
+    ["kêvroşk","kêvroşk","rabbit"], ["keroşk","kêvroşk","rabbit (var.)"], ["mêş","mêş","fly"],
+    ["mêşhingiv","mêşhingiv","bee"], ["mûrî","mûrî","ant"], ["perperok","perperok","butterfly"],
+    ["heywan","heywan","animal"], ["ajal","ajal","animal / livestock"], ["kêzik","kêzik","insect"],
+    ["hêştir","hêştir","camel"], ["fîl","fîl","elephant"], ["meymûn","meymûn","monkey"], ["pisîng","pisîk","cat (var.)"],
+    ["kew","kew","partridge"], ["qaz","qaz","goose"], ["werdek","werdek","duck"], ["teyr","teyr","bird (large)"],
+    ["beq","beq","frog"], ["kûsî","kûsî","turtle"], ["pîrebok","pîrhevok","spider"], ["seg","se","dog (var.)"],
+    ["beraz","beraz","pig"], ["hechir","heçî","whoever"],
+
+    /* ---- House & objects ---- */
+    ["mal","mal","house / home"], ["xanî","xanî","house"], ["derî","derî","door"], ["pencere","pencere","window"],
+    ["dîwar","dîwar","wall"], ["ban","ban","roof"], ["mase","mase","table"], ["kursî","kursî","chair"],
+    ["nivîn","nivîn","bed"], ["text","text","bed / board"], ["jûr","jûr","room"], ["ode","ode","room"],
+    ["mitbex","mitbex","kitchen"], ["mifte","mifte","key"], ["kilît","kilît","key / lock"], ["çira","çira","lamp"],
+    ["pirtûk","pirtûk","book"], ["kitêb","kitêb","book"], ["pênûs","pênûs","pen"], ["qelem","qelem","pen / pencil"],
+    ["kaxez","kaxez","paper"], ["kêr","kêr","knife"], ["kevçî","kevçî","spoon"], ["çetel","çetel","fork"],
+    ["firaq","firaq","dish / plate"], ["fîncan","fîncan","cup"], ["îskan","îskan","glass (tea)"],
+    ["şûşe","şûşe","bottle / glass"], ["cil","cil","clothes"], ["kinc","kinc","clothes"], ["kiras","kiras","shirt / dress"],
+    ["sol","sol","shoe"], ["pêlav","pêlav","shoe"], ["kum","kum","hat"], ["tûr","tûr","bag / sack"],
+    ["çente","çente","bag"], ["doşek","doşek","mattress"], ["balgeh","balgî","pillow"], ["lihêf","lihêf","quilt"],
+    ["meqes","meqes","scissors"], ["derzî","derzî","needle"], ["sifre","sifre","tablecloth / spread"],
+    ["sindoq","sindoq","box / chest"], ["dolab","dolab","cupboard"], ["hesuk","hesk","ladle"], ["beroş","beroş","pot"],
+    ["tewe","tawe","frying pan"], ["şûjin","şûjin","big needle"], ["şane","şe","comb"], ["sabûn","sabûn","soap"],
+    ["xalîçe","xalîçe","carpet"], ["palas","palas","rug"], ["têl","têl","wire / string"], ["zengil","zengil","bell"],
+
+    /* ---- Clothing & accessories ---- */
+    ["şal","şal","trousers (traditional)"], ["şapik","şepik","jacket"], ["destmal","destmal","handkerchief / scarf"],
+    ["pişt ên","pêştemal","apron"], ["gore","gore","sock"], ["kember","kember","belt"],
+    ["şewqe","şewqe","cap"], ["dezgîr","destgir","glove"], ["çakêt","çakêt","coat"], ["qutik","qutik","shirt"],
+
+    /* ---- Places & buildings ---- */
+    ["bajar","bajar","city"], ["gund","gund","village"], ["welat","welat","country / homeland"],
+    ["kuçe","kûçe","street"], ["rê","rê","road / way"], ["pir","pir","bridge"], ["bazar","bazar","market"],
+    ["dikan","dikan","shop"], ["dibistan","dibistan","school"], ["zanîngeh","zanîngeh","university"],
+    ["nexweşxane","nexweşxane","hospital"], ["mizgeft","mizgeft","mosque"], ["dêr","dêr","church"],
+    ["baxçe","baxçe","garden"], ["zevî","zevî","field"], ["birc","birc","tower"], ["qesr","qesr","castle / palace"],
+    ["hewş","hewş","courtyard"], ["dergeh","dergeh","gate"], ["kargeh","kargeh","workshop / factory"],
+    ["xwaringeh","xwaringeh","restaurant"], ["mêvanxane","mêvanxane","hotel / guesthouse"],
+    ["balafirgeh","balafirgeh","airport"], ["rawestgeh","rawestgeh","station / stop"],
+    ["kitêbxane","pirtûkxane","library"], ["şaredarî","şaredarî","municipality"], ["dadgeh","dadgeh","court"],
+    ["bank","bank","bank"], ["postexane","postexane","post office"], ["pîrozgeh","pîrozgeh","shrine"],
+
+    /* ---- Transport & technology ---- */
+    ["erebe","erebe","car"], ["tirimpêl","tirimpêl","car / vehicle"], ["otobus","otobus","bus"],
+    ["trên","trên","train"], ["balafir","balafir","airplane"], ["keştî","keştî","ship / boat"],
+    ["bisiklêt","bisiklêt","bicycle"], ["telefon","telefon","telephone"], ["mobîl","mobîl","mobile phone"],
+    ["kompûter","kompûter","computer"], ["televîzyon","televîzyon","television"], ["radyo","radyo","radio"],
+    ["înternet","înternet","internet"], ["wêne","wêne","picture / photo"], ["fîlm","fîlm","film"],
+    ["name","name","letter / message"], ["dengbêj","dengbêj","singer / bard"], ["muzîk","muzîk","music"],
+    ["deng","deng","sound / voice"], ["nûçe","nûçe","news"], ["kanal","kanal","channel"],
+
+    /* ---- School, work & society ---- */
+    ["mamoste","mamoste","teacher"], ["xwendekar","xwendekar","student"], ["ders","ders","lesson"],
+    ["pirs","pirs","question"], ["bersiv","bersiv","answer"], ["ezmûn","ezmûn","exam"],
+    ["kar","kar","work / job"], ["karker","karker","worker"], ["bijîşk","bijîşk","doctor"],
+    ["nexweş","nexweş","patient / sick"], ["dermansaz","dermansaz","pharmacist"], ["cotkar","cotkar","farmer"],
+    ["şivan","şivan","shepherd"], ["nanpêj","nanpêj","baker"], ["serok","serok","leader / president"],
+    ["hikûmet","hikûmet","government"], ["qanûn","qanûn","law"], ["maf","maf","right (entitlement)"],
+    ["azadî","azadî","freedom"], ["aştî","aştî","peace"], ["şer","şer","war"], ["leşker","leşker","soldier / army"],
+    ["polîs","polîs","police"], ["pere","pere","money"], ["dirav","dirav","money / coin"], ["banknot","banknot","banknote"],
+    ["buha","biha","price / expensive"], ["erzan","erzan","cheap"], ["firotin","firotin","to sell / sale"],
+    ["kirîn","kirîn","to buy"], ["hesab","hesab","account / bill"], ["nivîskar","nivîskar","writer"],
+    ["hunermend","hunermend","artist"], ["endezyar","endezyar","engineer"], ["parêzer","parêzer","lawyer"],
+
+    /* ---- Common verbs (infinitive) ---- */
+    ["çûn","çûn","to go"], ["hatin","hatin","to come"], ["xwarin","xwarin","to eat"],
+    ["vexwarin","vexwarin","to drink"], ["dîtin","dîtin","to see"], ["kirin","kirin","to do / make"],
+    ["gotin","gotin","to say"], ["xwestin","xwestin","to want"], ["zanîn","zanîn","to know"],
+    ["dan","dan","to give"], ["girtin","girtin","to take / hold"], ["standin","standin","to take / receive"],
+    ["çêkirin","çêkirin","to make"], ["axaftin","axaftin","to speak"], ["peyivîn","peyivîn","to talk"],
+    ["bihîstin","bihîstin","to hear"], ["xwendin","xwendin","to read / study"], ["nivîsîn","nivîsîn","to write"],
+    ["razan","razan","to sleep"], ["nivistin","nivistin","to sleep"], ["meşîn","meşîn","to walk"],
+    ["revîn","revîn","to run / flee"], ["bezîn","bezîn","to run"], ["rûniştin","rûniştin","to sit"],
+    ["rawestan","rawestan","to stand / stop"], ["sekinîn","sekinîn","to wait / stop"], ["vekirin","vekirin","to open"],
+    ["girtin der","dadan","to close"], ["xebitîn","xebitîn","to work"], ["lîstin","lîstin","to play"],
+    ["fêrbûn","fêrbûn","to learn"], ["hîn kirin","hîn kirin","to teach"], ["jîn","jîn","to live"],
+    ["mirin","mirin","to die"], ["hez kirin","hez kirin","to love"], ["kenîn","kenîn","to laugh"],
+    ["girîn","girîn","to cry"], ["fikirîn","fikirîn","to think"], ["fêm kirin","fêm kirin","to understand"],
+    ["têgihîştin","têgihîştin","to comprehend"], ["peyda kirin","peyda kirin","to find"],
+    ["winda kirin","winda kirin","to lose"], ["dest pê kirin","dest pê kirin","to begin"],
+    ["qedandin","qedandin","to finish"], ["alîkarî kirin","alîkarî kirin","to help"],
+    ["pirsîn","pirsîn","to ask"], ["bersiv dan","bersiv dan","to answer"], ["gazî kirin","gazî kirin","to call"],
+    ["pijandin","pijandin","to cook"], ["şuştin","şuştin","to wash"], ["anîn","anîn","to bring"],
+    ["şandin","şandin","to send"], ["birin","birin","to carry / take away"], ["danîn","danîn","to put"],
+    ["avêtin","avêtin","to throw"], ["kişandin","kişandin","to pull / drag"], ["cûtin","cûtin","to chew"],
+    ["birîn","birîn","to cut"], ["şikandin","şikandin","to break"], ["ava kirin","ava kirin","to build"],
+    ["jimartin","jimartin","to count"], ["man","man","to stay / remain"], ["bûn","bûn","to be / become"],
+    ["hebûn","hebûn","to exist / have"], ["zayîn","zayîn","to be born"], ["geryan","geryan","to wander / search"],
+    ["vegerîn","vegerîn","to return"], ["ket in","ketin","to fall"], ["rabûn","rabûn","to rise / get up"],
+    ["danûstandin","danûstandin","to trade"], ["xwarê dan","xwarin dan","to feed"], ["parastin","parastin","to protect"],
+    ["hilbijartin","hilbijartin","to choose"], ["guhdarî kirin","guhdarî kirin","to listen"],
+    ["bawer kirin","bawer kirin","to believe"], ["bîr kirin","jibîr kirin","to forget"], ["bîr anîn","bîranîn","to remember"],
+    ["nasîn","nasîn","to know / recognise"], ["pê zanîn","pê zanîn","to be aware"], ["xemilandin","xemilandin","to decorate"],
+
+    /* ---- Adjectives ---- */
+    ["mezin","mezin","big / great"], ["biçûk","biçûk","small"], ["piçûk","piçûk","tiny"],
+    ["dirêj","dirêj","long / tall"], ["kurt","kurt","short"], ["kin","kin","short"],
+    ["bilind","bilind","high / tall"], ["nizm","nizm","low"], ["fireh","fireh","wide"], ["teng","teng","narrow"],
+    ["bilez","bilez","fast"], ["hêdî","hêdî","slow"], ["germ","germ","hot / warm"], ["sar","sar","cold"],
+    ["nû","nû","new"], ["kevn","kevn","old (thing)"], ["ciwan","ciwan","young / beautiful"], ["genc","genc","young"],
+    ["spehî","spehî","beautiful"], ["bedew","bedew","beautiful"], ["xweşik","xweşik","pretty"], ["kirêt","kirêt","ugly"],
+    ["paqij","paqij","clean"], ["qirêj","qirêj","dirty"], ["tijî","tijî","full"], ["vala","vala","empty"],
+    ["giran","giran","heavy"], ["sivik","sivik","light (weight)"], ["bihêz","bihêz","strong"], ["xurt","xurt","strong"],
+    ["lawaz","lawaz","weak"], ["qels","qels","weak"], ["dewlemend","dewlemend","rich"], ["feqîr","feqîr","poor"],
+    ["belengaz","belengaz","destitute"], ["hêsan","hêsan","easy"], ["zehmet","zehmet","difficult"], ["dijwar","dijwar","hard / tough"],
+    ["nerm","nerm","soft"], ["hişk","hişk","hard / dry"], ["şirîn","şirîn","sweet"], ["tirş","tirş","sour"],
+    ["tal","tal","bitter"], ["şor","şor","salty"], ["rind","baş","good"], ["baş","baş","good"],
+    ["xirab","xirab","bad"], ["nebaş","nebaş","not good"], ["rast","rast","right / true"], ["çewt","çewt","wrong"],
+    ["şaş","şaş","mistaken"], ["kêfxweş","kêfxweş","happy"], ["şa","şa","glad"], ["xemgîn","xemgîn","sad"],
+    ["aciz","aciz","annoyed"], ["hêrs","hêrs","angry"], ["mandî","mandî","tired"], ["westiyayî","westiyayî","tired"],
+    ["birçî","birçî","hungry"], ["tî","tî","thirsty"], ["saxlem","saxlem","healthy"], ["tendurist","tendurist","healthy"],
+    ["zindî","zindî","alive"], ["sax","sax","alive / well"], ["mirî","mirî","dead"], ["dûr","dûr","far"],
+    ["nêzîk","nêzîk","near"], ["kûr","kûr","deep"], ["tarî","tarî","dark"], ["ronî","ronî","bright / light"],
+    ["geş","geş","bright / cheerful"], ["zaf","gelek","much / very"], ["kêm","kêm","few / little"],
+    ["hindik","hindik","little / few"], ["tev","tev","whole / all"], ["tenê","tenê","alone / only"],
+    ["girîng","girîng","important"], ["xweş","xweş","nice / pleasant"], ["aram","aram","calm"],
+    ["bilez bez","bilez","quick"], ["tazî","tazî","naked / fresh"], ["zelal","zelal","clear / transparent"],
+    ["şil","şil","wet"], ["ziwa","ziwa","dry"], ["kal","kal","unripe / elderly"], ["gewre","mezin","huge"],
+    ["nazik","nazik","delicate / polite"], ["dilovan","dilovan","kind / merciful"], ["bextewar","bextewar","fortunate"],
+
+    /* ---- Adverbs, prepositions, conjunctions ---- */
+    ["û","û","and"], ["an","an","or"], ["yan","yan","or"], ["lê","lê","but"],
+    ["lêbelê","lêbelê","however"], ["çunkî","çimkî","because"], ["ji ber ku","ji ber ku","because"],
+    ["eger","eger","if"], ["heke","heke","if"], ["bi","bi","with / by"], ["digel","digel","together with"],
+    ["bê","bê","without"], ["bêyî","bêyî","without"], ["ji bo","ji bo","for"], ["bo","bo","for / to"],
+    ["ji","ji","from"], ["ser","ser","on"], ["li ser","li ser","on / about"], ["bin","bin","under"],
+    ["navbera","navbera","between"], ["derbarê","derbarê","about / concerning"], ["piştî","piştî","after"],
+    ["berî","berî","before"], ["heta","heta","until"], ["heya","heya","until"], ["jî","jî","also / too"],
+    ["tenê","tenê","only"], ["hemû","hemû","all"], ["giş","giş","all"], ["hin","hin","some"],
+    ["zêdetir","zêdetir","more"], ["bêtir","bêtir","more"], ["kêmtir","kêmtir","less"], ["dîsa","dîsa","again"],
+    ["cardin","cardin","again"], ["belê","belê","yes"], ["erê","erê","yes"], ["na","na","no"],
+    ["ne","ne","not"], ["belkî","belkî","maybe"], ["dibe ku","dibe ku","maybe"], ["helbet","helbet","of course"],
+    ["bê guman","bêguman","certainly"], ["vir","vir","here"], ["li vir","li vir","here"], ["wir","wir","there"],
+    ["li wir","li wir","there"], ["jor","jor","up / above"], ["jêr","jêr","down / below"], ["hundir","hundir","inside"],
+    ["derve","derve","outside"], ["nav","nav","inside / name"], ["çep","çep","left"], ["pêş","pêş","front / ahead"],
+    ["paş","paş","back / behind"], ["bi hev re","bi hev re","together"], ["wisa","wisa","so / thus"],
+    ["weha","weha","like this"], ["herwiha","herwiha","likewise"], ["lewma","lewma","therefore"],
+    ["bi tenê","bi tenê","alone"], ["careke din","careke din","once more"], ["pir caran","pir caran","often"],
+    ["bi giştî","bi giştî","generally"], ["bi taybetî","bi taybetî","especially"], ["bi rastî","bi rastî","really / truly"],
+
+    /* ---- Greetings, phrases & expressions (type: phrase) ---- */
+    ["silav","silav","hello"], ["rojbaş","rojbaş","good day / hello"], ["bi xêr hatî","bi xêr hatî","welcome"],
+    ["bi xatirê te","bi xatirê te","goodbye"], ["oxir be","oxir be","farewell / good luck"],
+    ["spas","spas","thanks"], ["spas dikim","spas dikim","I thank (you)"], ["gelek spas","gelek spas","thank you very much"],
+    ["ji kerema xwe","ji kerema xwe","please"], ["biborîne","biborîne","excuse me / sorry"],
+    ["efû bike","efû bike","forgive / pardon"], ["sibeh baş","sibeh baş","good morning"],
+    ["êvar baş","êvar baş","good evening"], ["şev baş","şev baş","good night"],
+    ["tu chawa yî","tu çawa yî","how are you"], ["ez başim","ez baş im","I am fine"],
+    ["navê te çi ye","navê te çi ye","what is your name"], ["ez ji te hez dikim","ez ji te hez dikim","I love you"],
+    ["ez nizanim","ez nizanim","I don't know"], ["ez fêm nakim","ez fêm nakim","I don't understand"],
+    ["ez birçî me","ez birçî me","I am hungry"], ["ez tî me","ez tî me","I am thirsty"],
+    ["saet çend e","saet çend e","what time is it"], ["çiqas e","çiqas e","how much is it"],
+    ["were vir","were vir","come here"], ["em herin","em herin","let's go"],
+    ["ne xem e","ne xem e","no problem"], ["pirsgirêk nîn e","pirsgirêk nîn e","there is no problem"],
+    ["rojbûna te pîroz be","rojbûna te pîroz be","happy birthday"],
+    ["sersala te pîroz be","sersala te pîroz be","happy new year"],
+    ["ji kerema xwe alîkariya min bike","ji kerema xwe alîkariya min bike","please help me"],
+    ["bi serkeftin","bi serkeftin","good luck / success"], ["destê te sax be","destê te sax be","thank you (well done)"],
+    ["xwedê te biparêze","xwedê te biparêze","may God protect you"], ["roja te xweş","roja te xweş","have a nice day"],
+    ["çi heye","çi heye","what's up"], ["tu ji ku yî","tu ji ku yî","where are you from"],
+    ["navê min","navê min","my name is"], ["em hev nas dikin","em hev nas dikin","we know each other"],
+    ["demek e me hev nedîtiye","demek e me hev nedîtiye","long time no see"],
+    ["dîsa em hev bibînin","dîsa em hev bibînin","see you again"], ["xatir bi te","bi xatirê te","goodbye (var.)"],
+    ["bijî kurdistan","bijî kurdistan","long live Kurdistan"], ["serê te sax be","serê te sax be","my condolences"],
+
+    /* ---- Misc nouns & concepts ---- */
+    ["nav","nav","name"], ["gav","gav","step"], ["dengê","deng","voice"], ["hêz","hêz","power / force"],
+    ["fikir","fikir","thought / idea"], ["raman","raman","idea / thinking"], ["zanyarî","zanyarî","knowledge / science"],
+    ["ziman kurdî","zimanê kurdî","Kurdish language"], ["çand","çand","culture"], ["dîrok","dîrok","history"],
+    ["hunera","huner","art"], ["helbest","helbest","poem"], ["çîrok","çîrok","story"], ["stran","stran","song"],
+    ["govend","govend","circle dance"], ["dawet","dawet","wedding"], ["şahî","şahî","celebration"],
+    ["xem","xem","sorrow / worry"], ["kêf","kêf","joy / pleasure"], ["hêvî","hêvî","hope"], ["tirs","tirs","fear"],
+    ["evîn","evîn","love"], ["dilşadî","dilşadî","happiness"], ["ramûsan","ramûsan","kiss"], ["hembêz","hembêz","embrace"],
+    ["bîr","bîr","memory / well"], ["xewn","xewn","dream"], ["rastî","rastî","truth"], ["derew","derew","lie"],
+    ["wateya","wate","meaning"], ["peyv","peyv","word"], ["hevok","hevok","sentence"], ["pirtek","beş","part / portion"],
+    ["destpêk","destpêk","beginning"], ["dawî","dawî","end"], ["navber","navber","interval / middle"],
+    ["rûpel","rûpel","page"], ["hejmar","hejmar","number"], ["nîşan","nîşan","sign / mark"], ["rengîn","rengîn","colourful"],
+    ["sînor","sînor","border"], ["ala","al","flag"], ["welatî","hemwelatî","citizen"], ["netewe","netewe","nation"],
+    ["kar û bar","kar û bar","affairs / business"], ["pêşeroj","pêşeroj","future"], ["borî","borî","past"],
+    ["niha û paşê","niha û paşê","now and later"], ["tişt","tişt","thing"], ["cî","cih","place"],
+    ["alî","alî","side / direction"], ["rêbaz","rêbaz","method"], ["armanc","armanc","goal / aim"],
+    ["pêwîstî","pêwîstî","need"], ["derfet","derfet","opportunity"], ["pirsgirêk","pirsgirêk","problem"],
+    ["çareserî","çareserî","solution"], ["hêvîdar","hêvîdar","hopeful"], ["serkeftin","serkeftin","success"],
+    ["têkçûn","têkçûn","failure / defeat"], ["destkeftî","destkeftî","achievement"], ["soz","soz","promise"],
+    ["bawerî","bawerî","faith / trust"], ["heqîqet","heqîqet","reality / truth"], ["mafê mirovan","mafên mirovan","human rights"]
+  ];
+
+  // Build the full seed dictionary from compact rows into DictionaryEntry shape.
+  const SEED_DICT = SEED_RAW.map(function (row, i) {
+    const badini = String(row[0]).trim();
+    const kurmanji = String(row[1]).trim();
+    const english = row[2] ? String(row[2]).trim() : "";
+    return {
+      id: "seed-" + i,
+      badini: badini,
+      kurmanji: kurmanji,
+      english: english,
+      type: badini.indexOf(" ") !== -1 ? "phrase" : "word",
+      source: "seed"
+    };
+  });
+
+
+  /* ---------------------------------------------------------------------------
+     MODULE: Offline core — pure functions (Badini <-> Kurmanji bridge)
+     No DOM, no network, no mutation of inputs.
+     ------------------------------------------------------------------------- */
+
+  // Trim, lowercase, collapse internal whitespace. Idempotent.
+  function normalize(s) {
+    return String(s == null ? "" : s).trim().toLowerCase().replace(/\s+/g, " ");
+  }
+
+  // Merge seed + user entries; a user entry overrides a seed entry on the same
+  // normalized Badini source key. Returns a NEW array; never mutates inputs.
+  function buildMergedDict(seedDict, userDict) {
+    const byKey = new Map();
+    for (let i = 0; i < seedDict.length; i++) {
+      const e = seedDict[i];
+      const k = normalize(e.badini);
+      if (k) byKey.set(k, e);
+    }
+    for (let j = 0; j < userDict.length; j++) {
+      const e = userDict[j];
+      const k = normalize(e.badini);
+      if (k) byKey.set(k, e); // user wins (set last)
+    }
+    return Array.from(byKey.values());
+  }
+
+  // Tokenize into words and delimiters; joining the result reconstructs the
+  // original string exactly (preserves punctuation, whitespace, line count).
+  function tokenize(text) {
+    const re = /[\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*|[^\p{L}\p{M}]+/gu;
+    return String(text).match(re) || [];
+  }
+
+  function isDelimiter(tok) {
+    return !/[\p{L}\p{M}]/u.test(tok);
+  }
+
+  // Match the casing of `orig` onto replacement `repl`.
+  function preserveCase(orig, repl) {
+    if (!orig) return repl;
+    if (orig.toUpperCase() === orig && orig.toLowerCase() !== orig) return repl.toUpperCase();
+    const first = orig.charAt(0);
+    if (first && first.toUpperCase() === first && first.toLowerCase() !== first) {
+      return repl.charAt(0).toUpperCase() + repl.slice(1);
+    }
+    return repl;
+  }
+
+  // Apply phonological rules to a single token. Only rules whose appliesToTarget
+  // equals targetLang are applied. Tokens with a dictionary match never reach here.
+  function applyRules(token, targetLang, rules) {
+    let out = token;
+    const list = rules || [];
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i];
+      if (r.appliesToTarget === targetLang) out = out.replace(r.pattern, r.replacement);
+    }
+    return out;
+  }
+
+  // Build fast lookup index from a merged dictionary array.
+  function indexDict(dict) {
+    const bMap = new Map(), kMap = new Map();
+    let bMax = 1, kMax = 1;
+    for (let i = 0; i < dict.length; i++) {
+      const e = dict[i];
+      const bk = normalize(e.badini);
+      const kk = normalize(e.kurmanji);
+      if (bk) { bMap.set(bk, e); bMax = Math.max(bMax, bk.split(" ").length); }
+      if (kk && !kMap.has(kk)) { kMap.set(kk, e); kMax = Math.max(kMax, kk.split(" ").length); }
+      else if (kk) { kMap.set(kk, e); kMax = Math.max(kMax, kk.split(" ").length); }
+    }
+    return { bMap: bMap, kMap: kMap, bMax: bMax, kMax: kMax };
+  }
+
+  // Core bridging routine: greedy longest-phrase-first, then single-word lookup.
+  // fromBadini=true -> Badini->Kurmanji (no phonological rules);
+  // fromBadini=false -> Kurmanji->Badini (apply w->v on unmatched tokens only).
+  function bridge(text, idx, fromBadini, rules) {
+    if (!text) return text;
+    const map = fromBadini ? idx.bMap : idx.kMap;
+    const maxW = Math.max(1, fromBadini ? idx.bMax : idx.kMax);
+    const getTarget = fromBadini ? function (e) { return e.kurmanji; }
+                                 : function (e) { return e.badini; };
+    const applyPhono = !fromBadini;
+    const targetLang = fromBadini ? "kmr" : "badini";
+
+    const tokens = tokenize(text);
+    const out = [];
+    let i = 0;
+    while (i < tokens.length) {
+      const tok = tokens[i];
+      if (isDelimiter(tok)) { out.push(tok); i++; continue; }
+
+      // Gather a lookahead of consecutive words separated only by whitespace.
+      const look = [{ w: tok, end: i }];
+      let k = i + 1;
+      while (look.length < maxW && k + 1 <= tokens.length) {
+        const d = tokens[k];
+        const w = tokens[k + 1];
+        if (d !== undefined && isDelimiter(d) && /^\s+$/.test(d) &&
+            w !== undefined && !isDelimiter(w)) {
+          look.push({ w: w, end: k + 1 });
+          k += 2;
+        } else break;
+      }
+
+      let matched = false;
+      for (let len = look.length; len >= 1; len--) {
+        const parts = [];
+        for (let p = 0; p < len; p++) parts.push(normalize(look[p].w));
+        const key = parts.join(" ");
+        if (map.has(key)) {
+          const tgt = getTarget(map.get(key));
+          if (tgt) {
+            out.push(len === 1 ? preserveCase(tok, tgt) : tgt);
+            i = look[len - 1].end + 1;
+            matched = true;
+            break;
+          }
+        }
+      }
+      if (!matched) {
+        out.push(applyPhono ? applyRules(tok, targetLang, rules) : tok);
+        i++;
+      }
+    }
+    return out.join("");
+  }
+
+  // Badini -> standard Kurmanji (offline, pure).
+  function normalizeBadiniToKurmanji(text, mergedDict) {
+    return bridge(text, indexDict(mergedDict), true, RULES);
+  }
+
+  // Kurmanji -> Badini: dictionary overrides first, then w->v on unmatched tokens.
+  function transformKurmanjiToBadini(text, mergedDict, rules) {
+    return bridge(text, indexDict(mergedDict), false, rules);
+  }
+
+  /* ---------------------------------------------------------------------------
+     MODULE: Translation cache (in-memory + localStorage)
+     Key format: `${srcApi}|${tgtApi}|${normalize(text)}` using API codes only.
+     ------------------------------------------------------------------------- */
+
+  let translationCache = {}; // hydrated on init
+
+  function getCache(key) {
+    return Object.prototype.hasOwnProperty.call(translationCache, key)
+      ? translationCache[key] : undefined;
+  }
+
+  function setCache(key, value) {
+    translationCache[key] = value;
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(translationCache));
+    } catch (e) {
+      storageAvailable = false;
+    }
+  }
+
+  function loadCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return {};
+      const v = JSON.parse(raw);
+      return (v && typeof v === "object" && !Array.isArray(v)) ? v : {}; // corruption-safe
+    } catch (e) {
+      return {};
+    }
+  }
+
+  /* ---------------------------------------------------------------------------
+     MODULE: Online API client (the ONLY network call site)
+     ------------------------------------------------------------------------- */
+
+  class ApiError extends Error {
+    constructor(kind, message) {
+      super(message);
+      this.name = "ApiError";
+      // kind in {OFFLINE, RATE_LIMIT, TIMEOUT, CORS, UNSUPPORTED_PAIR, UNKNOWN}
+      this.kind = kind;
+    }
+  }
+
+  async function translateViaApi(text, sourceCode, targetCode) {
+    const cfg = API_CONFIG[API_CONFIG.provider];
+    const controller = new AbortController();
+    const timer = setTimeout(function () { controller.abort(); }, API_CONFIG.timeoutMs);
+    try {
+      let res;
+      if (cfg.method === "GET") {
+        res = await fetch(cfg.buildUrl(text, sourceCode, targetCode), { signal: controller.signal });
+      } else {
+        res = await fetch(cfg.endpoint, {
+          method: "POST",
+          headers: cfg.headers,
+          body: cfg.buildBody(text, sourceCode, targetCode),
+          signal: controller.signal
+        });
+      }
+      if (res.status === 429) throw new ApiError("RATE_LIMIT", "Rate limit / quota exceeded");
+      if (!res.ok) throw new ApiError("UNKNOWN", "HTTP " + res.status);
+      const json = await res.json();
+      if (cfg.detectRateLimit && cfg.detectRateLimit(json)) {
+        throw new ApiError("RATE_LIMIT", "Daily quota exceeded");
+      }
+      const out = cfg.parse(json);
+      if (!out) throw new ApiError("UNSUPPORTED_PAIR", "No translation returned for this language pair");
+      return out;
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      if (err && err.name === "AbortError") throw new ApiError("TIMEOUT", "Request timed out");
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        throw new ApiError("OFFLINE", "No internet connection");
+      }
+      if (err instanceof TypeError) {
+        throw new ApiError("CORS", "Network or CORS failure reaching the translation service");
+      }
+      throw new ApiError("UNKNOWN", (err && err.message) || "Unknown translation error");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /* ---------------------------------------------------------------------------
+     MODULE: Pipeline orchestration (routes Kurdish through kmr)
+     ------------------------------------------------------------------------- */
+
+  function apiCodeOf(lang) {
+    for (let i = 0; i < LANGUAGES.length; i++) {
+      if (LANGUAGES[i].code === lang) return LANGUAGES[i].apiCode;
+    }
+    return lang;
+  }
+
+  function isOfflinePair(s, t) {
+    const kurdish = function (c) { return c === "badini" || c === "kmr"; };
+    return kurdish(s) && kurdish(t);
+  }
+
+  async function translate(text, sourceLang, targetLang) {
+    if (!text || !text.trim()) return ""; // empty input -> NO API call
+
+    // 1. Resolve Badini to kmr on the source side (offline).
+    let working = text;
+    let srcApi = apiCodeOf(sourceLang);
+    if (sourceLang === "badini") {
+      working = normalizeBadiniToKurmanji(text, mergedDictCache);
+      srcApi = "kmr";
+    }
+    const tgtApi = apiCodeOf(targetLang); // "badini" -> "kmr"
+
+    // 2. Fully-offline shortcut: Badini <-> Kurmanji needs no network.
+    if (isOfflinePair(sourceLang, targetLang)) {
+      return (targetLang === "badini")
+        ? transformKurmanjiToBadini(working, mergedDictCache, RULES)
+        : working; // already kmr
+    }
+
+    // 3. Cache lookup (keyed by API codes + normalized text).
+    const key = srcApi + "|" + tgtApi + "|" + normalize(working);
+    let apiOut = getCache(key);
+
+    // 4. Online segment (only on cache miss).
+    if (apiOut === undefined) {
+      apiOut = await translateViaApi(working, srcApi, tgtApi); // may throw ApiError
+      setCache(key, apiOut);
+    }
+
+    // 5. Resolve target Badini transformation (offline) if needed.
+    if (targetLang === "badini") {
+      return transformKurmanjiToBadini(apiOut, mergedDictCache, RULES);
+    }
+    return apiOut;
+  }
+
+  /* ---------------------------------------------------------------------------
+     MODULE: Dictionary CRUD (pure functions)
+     ------------------------------------------------------------------------- */
+
+  function makeId() {
+    return String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8);
+  }
+
+  function addEntry(userDict, entry) {
+    const b = String(entry.badini || "").trim();
+    const k = String(entry.kurmanji || "").trim();
+    if (!b || !k) throw new ApiError("UNKNOWN", "Badini and Kurmanji are both required");
+    const e = {
+      id: entry.id || makeId(),
+      badini: b,
+      kurmanji: k,
+      english: String(entry.english || "").trim(),
+      type: b.indexOf(" ") !== -1 ? "phrase" : "word",
+      source: "user"
+    };
+    return userDict.concat([e]); // new array; no mutation
+  }
+
+  function editEntry(userDict, id, patch) {
+    return userDict.map(function (e) {
+      if (e.id !== id) return e;
+      const b = patch.badini != null ? String(patch.badini).trim() : e.badini;
+      const k = patch.kurmanji != null ? String(patch.kurmanji).trim() : e.kurmanji;
+      const eng = patch.english != null ? String(patch.english).trim() : e.english;
+      return {
+        id: e.id,
+        badini: b,
+        kurmanji: k,
+        english: eng,
+        type: b.indexOf(" ") !== -1 ? "phrase" : "word",
+        source: "user"
+      };
+    });
+  }
+
+  function deleteEntry(userDict, id) {
+    return userDict.filter(function (e) { return e.id !== id; });
+  }
+
+  /* ---------------------------------------------------------------------------
+     MODULE: Persistence (user dictionary)
+     ------------------------------------------------------------------------- */
+
+  function loadUserDict() {
+    try {
+      const raw = localStorage.getItem(USER_DICT_KEY);
+      if (!raw) return [];
+      const v = JSON.parse(raw);
+      return Array.isArray(v) ? v : []; // corruption-safe
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveUserDict() {
+    try {
+      localStorage.setItem(USER_DICT_KEY, JSON.stringify(state.userDict));
+    } catch (e) {
+      storageAvailable = false;
+    }
+  }
+
+  /* ---------------------------------------------------------------------------
+     MODULE: State + render
+     ------------------------------------------------------------------------- */
+
+  const state = {
+    inputText: "",
+    outputText: "",
+    sourceLang: "badini",
+    targetLang: "en",
+    userDict: [],
+    view: "translator",   // "translator" | "dictionary"
+    isLoading: false,
+    errorMessage: ""
+  };
+
+  let mergedDictCache = null;   // rebuilt only when userDict changes
+  let storageAvailable = true;
+  let debounceTimer = null;
+  let requestSeq = 0;           // newest in-flight request wins
+  let dictSearchTerm = "";
+  let editingId = null;
+
+  // DOM references (resolved in init)
+  const el = {};
+
+  function rebuildMerged() {
+    mergedDictCache = buildMergedDict(SEED_DICT, state.userDict);
+  }
+
+  function setState(patch) {
+    Object.assign(state, patch);
+    // Invariant: source and target must never be identical.
+    if (state.sourceLang === state.targetLang) {
+      const fallback = LANGUAGES.find(function (l) { return l.code !== state.sourceLang; });
+      if (fallback) state.targetLang = fallback.code;
+    }
+    render();
+  }
+
+  function langDir(code) {
+    const l = LANGUAGES.find(function (x) { return x.code === code; });
+    return l ? l.dir : "ltr";
+  }
+
+  const ERROR_MESSAGES = {
+    OFFLINE: "You're offline — world-language translation needs internet. Badini ↔ Kurmanji and cached results still work.",
+    RATE_LIMIT: "Daily free translation limit reached — try later or switch the provider in API_CONFIG.",
+    TIMEOUT: "Translation timed out — check your connection and retry.",
+    CORS: "Couldn't reach the translation service (network / CORS).",
+    UNSUPPORTED_PAIR: "This language pair isn't supported by the current provider.",
+    UNKNOWN: "Something went wrong while translating. Please try again."
+  };
+
+  function render() {
+    // Tabs / view toggling
+    el.tabTranslator.classList.toggle("active", state.view === "translator");
+    el.tabDictionary.classList.toggle("active", state.view === "dictionary");
+    el.viewTranslator.style.display = state.view === "translator" ? "" : "none";
+    el.viewDictionary.style.display = state.view === "dictionary" ? "" : "none";
+
+    // Language selects
+    if (el.sourceLang.value !== state.sourceLang) el.sourceLang.value = state.sourceLang;
+    if (el.targetLang.value !== state.targetLang) el.targetLang.value = state.targetLang;
+
+    // Text areas (value only — never innerHTML)
+    if (el.inputText.value !== state.inputText) el.inputText.value = state.inputText;
+    el.outputText.value = state.outputText;
+
+    // Direction per selected language
+    el.inputText.dir = langDir(state.sourceLang);
+    el.outputText.dir = langDir(state.targetLang);
+
+    // Char count
+    el.charCount.textContent = state.inputText.length + " chars";
+
+    // Loading indicator
+    el.loading.classList.toggle("show", state.isLoading);
+
+    // Error banner (non-blocking)
+    if (state.errorMessage) {
+      el.errorBanner.textContent = state.errorMessage;
+      el.errorBanner.classList.add("show");
+    } else {
+      el.errorBanner.textContent = "";
+      el.errorBanner.classList.remove("show");
+    }
+
+    // Storage notice
+    el.storageNotice.classList.toggle("show", !storageAvailable);
+    if (!storageAvailable) {
+      el.storageNotice.textContent =
+        "Storage is unavailable (private mode or quota). Your dictionary and cache will not persist this session.";
+    }
+
+    if (state.view === "dictionary") renderDictionary();
+  }
+
+  function renderDictionary() {
+    const term = normalize(dictSearchTerm);
+    const list = state.userDict.filter(function (e) {
+      if (!term) return true;
+      return normalize(e.badini).indexOf(term) !== -1 ||
+             normalize(e.kurmanji).indexOf(term) !== -1 ||
+             normalize(e.english).indexOf(term) !== -1;
+    });
+
+    el.dictCount.textContent =
+      state.userDict.length + " custom " + (state.userDict.length === 1 ? "entry" : "entries") +
+      " · " + SEED_DICT.length + " built-in seed entries";
+
+    // Clear list safely
+    while (el.dictList.firstChild) el.dictList.removeChild(el.dictList.firstChild);
+
+    if (list.length === 0) {
+      const hint = document.createElement("div");
+      hint.className = "empty-hint";
+      hint.textContent = state.userDict.length === 0
+        ? "No custom entries yet. Add Badini ↔ Kurmanji terms above to improve translations."
+        : "No entries match your search.";
+      el.dictList.appendChild(hint);
+      return;
+    }
+
+    list.forEach(function (entry) {
+      const item = document.createElement("div");
+      item.className = "dict-item";
+
+      item.appendChild(makeCol("Badini", entry.badini, entry.type));
+      item.appendChild(makeCol("Kurmanji", entry.kurmanji, null));
+      item.appendChild(makeCol("English", entry.english || "—", null));
+
+      const actions = document.createElement("div");
+      actions.className = "dict-item-actions";
+
+      const editBtn = document.createElement("button");
+      editBtn.className = "mini-btn";
+      editBtn.type = "button";
+      editBtn.textContent = "Edit";
+      editBtn.addEventListener("click", function () { beginEdit(entry.id); });
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "mini-btn";
+      delBtn.type = "button";
+      delBtn.textContent = "Delete";
+      delBtn.addEventListener("click", function () { handleDelete(entry.id); });
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+      item.appendChild(actions);
+
+      el.dictList.appendChild(item);
+    });
+  }
+
+  function makeCol(label, value, tag) {
+    const wrap = document.createElement("div");
+    const lbl = document.createElement("span");
+    lbl.className = "col-label";
+    lbl.textContent = label;
+    const val = document.createElement("span");
+    val.className = "col-val";
+    val.textContent = value; // textContent — untrusted data never injected as HTML
+    wrap.appendChild(lbl);
+    wrap.appendChild(val);
+    if (tag) {
+      const t = document.createElement("span");
+      t.className = "tag";
+      t.textContent = " " + tag;
+      val.appendChild(t);
+    }
+    return wrap;
+  }
+
+  /* ---------------------------------------------------------------------------
+     MODULE: Async real-time translation behaviour
+     ------------------------------------------------------------------------- */
+
+  function scheduleDebouncedTranslate() {
+    clearTimeout(debounceTimer);
+    if (!state.inputText.trim()) { // empty -> clear output, no call
+      setState({ outputText: "", isLoading: false, errorMessage: "" });
+      return;
+    }
+    debounceTimer = setTimeout(runTranslate, DEBOUNCE_MS);
+  }
+
+  async function runTranslate() {
+    const myId = ++requestSeq;
+    setState({ isLoading: true, errorMessage: "" });
+    try {
+      const out = await translate(state.inputText, state.sourceLang, state.targetLang);
+      if (myId !== requestSeq) return; // superseded by a newer request
+      setState({ outputText: out, isLoading: false });
+    } catch (err) {
+      if (myId !== requestSeq) return; // stale failure ignored
+      handleTranslationError(err);
+    }
+  }
+
+  function handleTranslationError(err) {
+    const kind = (err && err.kind) || "UNKNOWN";
+    // Output (prior result) is preserved; only the banner + loading flag change.
+    setState({ isLoading: false, errorMessage: ERROR_MESSAGES[kind] || ERROR_MESSAGES.UNKNOWN });
+  }
+
+  // Re-translate immediately (language change / flip), respecting empty input.
+  function retranslate() {
+    if (!state.inputText.trim()) { setState({ outputText: "", errorMessage: "" }); return; }
+    runTranslate();
+  }
+
+  /* ---------------------------------------------------------------------------
+     MODULE: Event handlers (language bar, panes, dictionary)
+     ------------------------------------------------------------------------- */
+
+  function onInputChange(value) {
+    state.inputText = value;
+    render();
+    scheduleDebouncedTranslate();
+  }
+
+  function onChangeSource(value) {
+    let target = state.targetLang;
+    if (value === target) target = state.sourceLang; // swap to keep distinct
+    setState({ sourceLang: value, targetLang: target });
+    retranslate();
+  }
+
+  function onChangeTarget(value) {
+    let source = state.sourceLang;
+    if (value === source) source = state.targetLang; // swap to keep distinct
+    setState({ sourceLang: source, targetLang: value });
+    retranslate();
+  }
+
+  function flipDirection() {
+    const newSource = state.targetLang;
+    const newTarget = state.sourceLang;
+    const newInput = state.outputText || "";
+    setState({
+      sourceLang: newSource,
+      targetLang: newTarget,
+      inputText: newInput,
+      outputText: "",
+      errorMessage: ""
+    });
+    retranslate();
+  }
+
+  function onClearInput() {
+    clearTimeout(debounceTimer);
+    requestSeq++; // invalidate any in-flight request
+    setState({ inputText: "", outputText: "", errorMessage: "", isLoading: false });
+  }
+
+  function onCopyOutput() {
+    const text = state.outputText || "";
+    if (!text) return;
+    const flash = function () {
+      el.copiedFlash.classList.add("show");
+      setTimeout(function () { el.copiedFlash.classList.remove("show"); }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(flash, function () { fallbackCopy(text, flash); });
+    } else {
+      fallbackCopy(text, flash);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    try {
+      el.outputText.removeAttribute("readonly");
+      el.outputText.focus();
+      el.outputText.select();
+      document.execCommand("copy");
+      el.outputText.setAttribute("readonly", "readonly");
+      if (done) done();
+    } catch (e) { /* ignore */ }
+  }
+
+  // ----- Dictionary handlers -----
+
+  function clearFieldInvalid() {
+    el.dictBadini.classList.remove("field-invalid");
+    el.dictKurmanji.classList.remove("field-invalid");
+  }
+
+  function handleSaveEntry() {
+    clearFieldInvalid();
+    const badini = el.dictBadini.value.trim();
+    const kurmanji = el.dictKurmanji.value.trim();
+    const english = el.dictEnglish.value.trim();
+
+    if (!badini || !kurmanji) {
+      if (!badini) el.dictBadini.classList.add("field-invalid");
+      if (!kurmanji) el.dictKurmanji.classList.add("field-invalid");
+      el.dictError.textContent = "Both Badini and Kurmanji are required.";
+      return;
+    }
+    el.dictError.textContent = "";
+
+    if (editingId) {
+      state.userDict = editEntry(state.userDict, editingId, { badini: badini, kurmanji: kurmanji, english: english });
+    } else {
+      state.userDict = addEntry(state.userDict, { badini: badini, kurmanji: kurmanji, english: english });
+    }
+    saveUserDict();
+    rebuildMerged();
+    resetDictForm();
+    render();
+  }
+
+  function beginEdit(id) {
+    const entry = state.userDict.find(function (e) { return e.id === id; });
+    if (!entry) return;
+    editingId = id;
+    el.dictBadini.value = entry.badini;
+    el.dictKurmanji.value = entry.kurmanji;
+    el.dictEnglish.value = entry.english || "";
+    el.dictSaveBtn.textContent = "Update";
+    el.dictCancelBtn.style.display = "";
+    el.dictFormTitle.textContent = "Edit entry";
+    el.dictBadini.focus();
+  }
+
+  function resetDictForm() {
+    editingId = null;
+    el.dictBadini.value = "";
+    el.dictKurmanji.value = "";
+    el.dictEnglish.value = "";
+    el.dictError.textContent = "";
+    el.dictSaveBtn.textContent = "Add";
+    el.dictCancelBtn.style.display = "none";
+    el.dictFormTitle.textContent = "Add a Badini ↔ Kurmanji entry";
+    clearFieldInvalid();
+  }
+
+  function handleDelete(id) {
+    state.userDict = deleteEntry(state.userDict, id);
+    if (editingId === id) resetDictForm();
+    saveUserDict();
+    rebuildMerged();
+    render();
+  }
+
+  /* ---------------------------------------------------------------------------
+     MODULE: Bootstrap / init
+     ------------------------------------------------------------------------- */
+
+  function populateSelect(select) {
+    LANGUAGES.forEach(function (l) {
+      const opt = document.createElement("option");
+      opt.value = l.code;
+      opt.textContent = l.label;
+      select.appendChild(opt);
+    });
+  }
+
+  function attachListeners() {
+    el.tabTranslator.addEventListener("click", function () { setState({ view: "translator" }); });
+    el.tabDictionary.addEventListener("click", function () { setState({ view: "dictionary" }); });
+
+    el.sourceLang.addEventListener("change", function (e) { onChangeSource(e.target.value); });
+    el.targetLang.addEventListener("change", function (e) { onChangeTarget(e.target.value); });
+    el.flipBtn.addEventListener("click", flipDirection);
+
+    el.inputText.addEventListener("input", function (e) { onInputChange(e.target.value); });
+    el.clearBtn.addEventListener("click", onClearInput);
+    el.copyBtn.addEventListener("click", onCopyOutput);
+
+    el.dictSaveBtn.addEventListener("click", handleSaveEntry);
+    el.dictCancelBtn.addEventListener("click", resetDictForm);
+    el.dictSearch.addEventListener("input", function (e) {
+      dictSearchTerm = e.target.value;
+      renderDictionary();
+    });
+
+    // Re-translate automatically when connection is restored.
+    window.addEventListener("online", function () {
+      if (state.errorMessage) retranslate();
+    });
+  }
+
+  function init() {
+    // Resolve DOM references
+    el.tabTranslator = document.getElementById("tab-translator");
+    el.tabDictionary = document.getElementById("tab-dictionary");
+    el.viewTranslator = document.getElementById("view-translator");
+    el.viewDictionary = document.getElementById("view-dictionary");
+    el.sourceLang = document.getElementById("sourceLang");
+    el.targetLang = document.getElementById("targetLang");
+    el.flipBtn = document.getElementById("flipBtn");
+    el.inputText = document.getElementById("inputText");
+    el.outputText = document.getElementById("outputText");
+    el.charCount = document.getElementById("charCount");
+    el.clearBtn = document.getElementById("clearBtn");
+    el.copyBtn = document.getElementById("copyBtn");
+    el.loading = document.getElementById("loading");
+    el.errorBanner = document.getElementById("errorBanner");
+    el.storageNotice = document.getElementById("storageNotice");
+    el.copiedFlash = document.getElementById("copiedFlash");
+    el.dictBadini = document.getElementById("dictBadini");
+    el.dictKurmanji = document.getElementById("dictKurmanji");
+    el.dictEnglish = document.getElementById("dictEnglish");
+    el.dictSaveBtn = document.getElementById("dictSaveBtn");
+    el.dictCancelBtn = document.getElementById("dictCancelBtn");
+    el.dictFormTitle = document.getElementById("dictFormTitle");
+    el.dictError = document.getElementById("dictError");
+    el.dictSearch = document.getElementById("dictSearch");
+    el.dictCount = document.getElementById("dictCount");
+    el.dictList = document.getElementById("dictList");
+
+    // Populate the two 22-option language selects
+    populateSelect(el.sourceLang);
+    populateSelect(el.targetLang);
+
+    // Hydrate persisted data
+    state.userDict = loadUserDict();
+    translationCache = loadCache();
+    rebuildMerged();
+
+    attachListeners();
+    render();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+  </script>
+</body>
+</html>
